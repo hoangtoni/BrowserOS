@@ -413,6 +413,52 @@ index 0000000000000..80e988de4d595
 +    // @ts-ignore: setPrefValue exists at runtime from PrefsMixin
 +    this.setPrefValue('browseros.providers', JSON.stringify(data));
 +    console.log('browseros: Saving providers:', data);
++
++    // Backward compatibility: Also save to old Chrome preferences format
++    // for the background script which still uses the old preference keys
++    this.saveBackwardCompatiblePreferences_(data);
++  }
++
++  private saveBackwardCompatiblePreferences_(data: AIProviderPreferences) {
++    // Find the default provider
++    const defaultProvider = this.providers_.find(p => p.id === data.defaultProviderId);
++    if (!defaultProvider) return;
++
++    // Map provider types to old preference values
++    const providerTypeMap: Record<ProviderType, string> = {
++      [ProviderType.BROWSEROS]: 'nxtscape',
++      [ProviderType.OPENAI]: 'openai',
++      [ProviderType.OPENAI_COMPATIBLE]: 'openai',
++      [ProviderType.ANTHROPIC]: 'anthropic',
++      [ProviderType.GOOGLE_GEMINI]: 'gemini',
++      [ProviderType.OLLAMA]: 'ollama',
++      [ProviderType.OPENROUTER]: 'openai',
++      [ProviderType.CUSTOM]: 'openai'
++    };
++
++    // Set the default provider
++    const oldProviderType = providerTypeMap[defaultProvider.type] || 'nxtscape';
++    // @ts-ignore: setPrefValue exists at runtime from PrefsMixin
++    this.setPrefValue('nxtscape.default_provider', oldProviderType);
++
++    // Save provider-specific settings for all providers
++    this.providers_.forEach(provider => {
++      const oldType = providerTypeMap[provider.type];
++      if (oldType && provider.apiKey) {
++        // @ts-ignore: setPrefValue exists at runtime from PrefsMixin
++        this.setPrefValue(`nxtscape.${oldType}_api_key`, provider.apiKey);
++      }
++      if (oldType && provider.modelId) {
++        // @ts-ignore: setPrefValue exists at runtime from PrefsMixin
++        this.setPrefValue(`nxtscape.${oldType}_model`, provider.modelId);
++      }
++      if (oldType && provider.baseUrl) {
++        // @ts-ignore: setPrefValue exists at runtime from PrefsMixin
++        this.setPrefValue(`nxtscape.${oldType}_base_url`, provider.baseUrl);
++      }
++    });
++
++    console.log('browseros: Saved backward compatible preferences for provider type:', oldProviderType);
 +  }
 +
 +  private generateId_(): string {
